@@ -43,7 +43,7 @@ All random seeds are fixed to 42, so the numbers can be reproduced.
 ├── src/prepare_data.py       species selection + official split + 50 sample images
 ├── src/features.py           pretrained ResNet-50 feature extraction (2048-D)
 ├── features/cnn_features.npz  cached 2048-D features (train + test) for the quick demo
-├── src/train.py              StandardScaler -> [PCA 50] -> [LDA 19] -> k-NN, CV for k, PCA-dimension study
+├── src/train.py              L2-normalise -> [PCA 50] -> [LDA 19] -> k-NN, CV for k, pre-processing and PCA-dimension studies
 ├── src/evaluate.py           test accuracy / macro-F1, t-SNE, explained variance, confusion matrix, failures
 ├── src/make_report.py        builds report/report.pdf from results/metrics.json
 ├── notebooks/run_on_colab.ipynb
