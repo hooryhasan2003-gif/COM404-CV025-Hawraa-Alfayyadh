@@ -21,7 +21,7 @@ from PIL import Image
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import Normalizer
 
 SEED = 42
 NAMES = {"baseline": "Raw CNN features (2048-D)", "pca": "PCA (50-D)", "pca_lda": "PCA 50 + LDA (19-D)"}
@@ -67,7 +67,7 @@ def main():
     res.to_csv(f"{TAB}/main_results.csv", index=False, float_format="%.4f")
     print(res.to_string(index=False))
 
-    best = max(NAMES, key=lambda k: accuracy_score(y_te, preds[k]))
+    best = "pca_lda"   # error analysis is done on the method of the brief (PCA + LDA + k-NN)
     pred = preds[best]
 
     # ---------- 2) Per-species accuracy and the most frequent confusions ----------
@@ -81,8 +81,8 @@ def main():
     conf = [{"true": species[i], "predicted": species[j], "count": int(n)} for n, i, j in pairs]
     pd.DataFrame(conf).to_csv(f"{TAB}/top_confusions.csv", index=False)
 
-    # ---------- 3) Explained-variance curve (PCA on standardised train features) ----------
-    scaler = StandardScaler().fit(X_tr)
+    # ---------- 3) Explained-variance curve (PCA on L2-normalised train features, as in the pipeline) ----------
+    scaler = Normalizer().fit(X_tr)
     pca_full = PCA(random_state=SEED).fit(scaler.transform(X_tr))
     cum = np.cumsum(pca_full.explained_variance_ratio_)
     evr50 = float(cum[49])
@@ -138,14 +138,21 @@ def main():
         if y_te[i] not in seen:
             wrong.append(i); seen.add(y_te[i])
     wrong = wrong[:8]
+    img_root = "data/CUB_200_2011/images"
+    if not os.path.isdir(img_root):        # demo mode: only cached features, no images downloaded
+        print("Images not found -> skipping failures.png (run data/download_data.py to make it)")
+        wrong = []
     fig, axes = plt.subplots(2, 4, figsize=(10, 5.4))
     for ax in axes.ravel():
         ax.axis("off")
     for ax, i in zip(axes.ravel(), wrong):
-        ax.imshow(Image.open(os.path.join("data/CUB_200_2011/images", paths[i])).convert("RGB"))
+        ax.imshow(Image.open(os.path.join(img_root, paths[i])).convert("RGB"))
         ax.set_title(f"true: {short(species[y_te[i]])}\npred: {short(species[pred[i]])}", fontsize=7, color="#b3261e")
     fig.suptitle(f"Misclassified test images · {NAMES[best]}", fontsize=10)
-    fig.tight_layout(); fig.savefig(f"{FIG}/failures.png", dpi=140); plt.close(fig)
+    fig.tight_layout()
+    if wrong:
+        fig.savefig(f"{FIG}/failures.png", dpi=140)
+    plt.close(fig)
 
     # ---------- 8) Are mistakes made inside the same bird group? (group = last word of the name, e.g. "Albatross")
     group = np.array([name.split("_")[-1] for name in species])

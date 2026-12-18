@@ -12,7 +12,15 @@ Fine-grained recognition of **20 bird species that look almost the same**. A pre
 - **Split:** the **official** CUB train/test split (`train_test_split.txt`), about 30 train and 30 test images per species. k and the PCA dimension are chosen with 5-fold cross-validation on the train set only, so the test set is never used for any choice.
 - The dataset is **not** stored in this repository. `data/download_data.py` downloads it.
 
-## How to run
+## Quick demo (10 seconds, no download)
+The extracted ResNet-50 features are included (`features/cnn_features.npz`, 9 MB), so the classifiers can be re-trained and evaluated without the dataset or a GPU:
+```bash
+pip install scikit-learn numpy pandas matplotlib joblib pillow
+python src/train.py       # k chosen by 5-fold CV, PCA-dimension study
+python src/evaluate.py    # test accuracy table, t-SNE, explained variance, confusion matrix
+```
+
+## How to run (full pipeline from a fresh clone)
 From a fresh clone (Python 3.10+, GPU optional; on CPU feature extraction takes a few minutes):
 
 ```bash
@@ -34,6 +42,7 @@ All random seeds are fixed to 42, so the numbers can be reproduced.
 ├── data/download_data.py     download script only (no images in the repo)
 ├── src/prepare_data.py       species selection + official split + 50 sample images
 ├── src/features.py           pretrained ResNet-50 feature extraction (2048-D)
+├── features/cnn_features.npz  cached 2048-D features (train + test) for the quick demo
 ├── src/train.py              StandardScaler -> [PCA 50] -> [LDA 19] -> k-NN, CV for k, PCA-dimension study
 ├── src/evaluate.py           test accuracy / macro-F1, t-SNE, explained variance, confusion matrix, failures
 ├── src/make_report.py        builds report/report.pdf from results/metrics.json
@@ -48,11 +57,11 @@ Test set: 20 species, 515 images (chance = 5%).
 
 | Features → k-NN | Dim. | k | Accuracy | Macro-F1 |
 |---|---|---|---|---|
-| Raw CNN features (2048-D) | 2048 | 11 | 53.2% | 54.2% |
-| PCA (50-D) | 50 | 5 | 69.1% | 68.9% |
-| PCA 50 + LDA (19-D) | 19 | 9 | 73.8% | 74.5% |
+| Raw CNN features (2048-D) | 2048 | 9 | 77.3% | 76.6% |
+| PCA (50-D) | 50 | 9 | 79.0% | 78.2% |
+| PCA 50 + LDA (19-D) | 19 | 5 | 82.5% | 82.4% |
 
-50 PCA components keep 46.5% of the feature variance.
+50 PCA components keep 77.4% of the feature variance.
 <!-- RESULTS_END -->
 
 ![t-SNE](results/figures/tsne.png)

@@ -1,0 +1,4 @@
+pipeline,std_cv_acc,l2_cv_acc
+baseline,0.5050,0.8033
+pca,0.6800,0.7867
+pca_lda,0.7267,0.8433

@@ -4,6 +4,7 @@ Every number is read from the results files, so the report always matches the re
 Usage: python src/make_report.py --github https://github.com/<user>/<repo>
 """
 import argparse
+import csv
 import json
 from xml.sax.saxutils import escape
 
@@ -30,6 +31,8 @@ def sp(name):
 def build(github, out="report/report.pdf"):
     m = json.load(open("results/metrics.json"))
     raw, pca, lda = m["results"]
+    pre = {r["pipeline"]: r for r in csv.DictReader(open("results/tables/preprocessing_study.csv"))}
+    f = lambda kind, norm: pct(float(pre[kind][f"{norm}_cv_acc"]))
     best = max(m["results"], key=lambda x: x["accuracy"])
     study = {s["pca_dim"]: s for s in m["pca_dim_study"]}
     c1 = m["top_confusions"][0] if m["top_confusions"] else None
@@ -60,12 +63,13 @@ def build(github, out="report/report.pdf"):
     s += [P("3 · Method", head)]
     steps = ["ResNet-50 with ImageNet weights (torchvision IMAGENET1K_V2), frozen; the last layer is removed, giving a "
              "2048-D global-average-pooled feature per image.",
-             "StandardScaler fitted on the training features only.",
+             "L2-normalisation of every feature vector (length 1), chosen over StandardScaler by 5-fold CV on the train set "
+             f"(PCA+LDA: {f('pca_lda', 'l2')} vs {f('pca_lda', 'std')}; raw: {f('baseline', 'l2')} vs {f('baseline', 'std')}).",
              "PCA to 50 dimensions (L9).",
              "LDA on the 50 PCA components → 19 dimensions (= classes − 1), maximising between- vs within-species scatter (L9).",
              f"k-NN (Euclidean). k chosen from {{1,3,5,7,9,11}} by 5-fold stratified cross-validation on the train set; "
              f"chosen k: raw={raw['k']}, PCA={pca['k']}, PCA+LDA={lda['k']}.",
-             "Baselines: k-NN on raw 2048-D features and on PCA-50 only. t-SNE (perplexity 30) for visualisation. Seed 42 everywhere."]
+             "Baselines: k-NN on the raw 2048-D features and on PCA-50 only, with the same normalisation. t-SNE (perplexity 30) for visualisation. Seed 42 everywhere."]
     s.append(ListFlowable([ListItem(P(t), leftIndent=12) for t in steps], bulletType="1", bulletFontSize=10, leftIndent=14))
 
     s += [P("4 · Results", head)]
@@ -87,12 +91,13 @@ def build(github, out="report/report.pdf"):
 
     s += [P("5 · Analysis", head)]
     gr, ch = m["same_group_errors"], m["same_group_chance"]
-    txt = (f"<b>Dimension reduction helps k-NN.</b> On the raw 2048-D features k-NN reaches only {pct(raw['accuracy'])}: after "
-           "standardisation every dimension counts equally in the Euclidean distance, so many weak, noisy dimensions hide the "
-           f"useful ones. PCA keeps only {pct(m['evr_50'])} of the variance but raises accuracy to {pct(pca['accuracy'])} "
-           f"({100 * (pca['accuracy'] - raw['accuracy']):+.1f} points). LDA uses the labels and adds "
-           f"{100 * (lda['accuracy'] - pca['accuracy']):+.1f} more points ({pct(lda['accuracy'])}) with only 19 dimensions; "
-           "the t-SNE shows compact species clusters after LDA instead of one mixed cloud. ")
+    txt = (f"<b>Normalisation matters most.</b> With StandardScaler, k-NN on raw features gets only {f('baseline', 'std')} "
+           "(CV): every one of the 2048 dimensions gets the same weight, so many weak, noisy activations dominate the distance. "
+           f"L2-normalisation keeps the pattern of activations and gives {f('baseline', 'l2')}. "
+           f"<b>PCA and LDA help.</b> PCA keeps {pct(m['evr_50'])} of the variance in 40× fewer numbers and changes test accuracy "
+           f"by {100 * (pca['accuracy'] - raw['accuracy']):+.1f} points ({pct(pca['accuracy'])}); LDA uses the labels and adds "
+           f"{100 * (lda['accuracy'] - pca['accuracy']):+.1f} more ({pct(lda['accuracy'])}) with only 19 dimensions and "
+           f"{raw['ms_per_image'] / lda['ms_per_image']:.0f}× faster search; the t-SNE shows compact species clusters after LDA. ")
     txt += (f"<b>Errors follow the bird groups:</b> {pct(gr)} of the {m['n_errors']} mistakes go to a species of the same "
             f"group (e.g. albatross → albatross), against {pct(ch)} expected by chance, so the CNN features are organised "
             "coarse-to-fine. ")
@@ -102,10 +107,14 @@ def build(github, out="report/report.pdf"):
             "inside the blackbird and albatross groups the species differ only in small details such as eye, bill or wing colour "
             "(results/figures/failures.png).")
     s.append(P(txt))
+    s.append(Table([[Image("results/figures/confusion_matrix.png", 8.2 * cm, 7.2 * cm),
+                     Image("results/figures/failures.png", 9.0 * cm, 4.86 * cm)]]))
+    s.append(P(f"Figure 2. Left: confusion matrix of PCA+LDA k-NN (errors form blocks inside the albatross and blackbird "
+               "groups). Right: misclassified test images (true vs predicted species).", cap))
 
     s += [P("6 · Limits &amp; next step", head),
           P("Limit: the CNN is frozen and sees the whole image, so background (sea, sky) and pose enter the feature, "
-            "and with only 30 training images per species the 50-D PCA was fixed by the brief, not tuned. "
+            "and with only 30 training images per species the 50-D PCA was fixed by the brief, not tuned; one split, one seed. "
             + (f"Next step: the train-set study shows PCA+LDA rising from {pct(study[50]['pca_lda_cv_acc'])} (50 PCs) to "
                f"{pct(study[200]['pca_lda_cv_acc'])} (200 PCs), so keep more components, and crop the bird with the CUB "
                "bounding boxes before extracting features." if 50 in study and 200 in study else
