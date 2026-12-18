@@ -1,0 +1,124 @@
+{
+  "n_species": 20,
+  "n_train": 600,
+  "n_test": 515,
+  "results": [
+    {
+      "pipeline": "Raw CNN features (2048-D)",
+      "dimension": 2048,
+      "k": 9,
+      "accuracy": 0.7728155339805826,
+      "macro_f1": 0.7659142330933479,
+      "ms_per_image": 0.12617577281553918
+    },
+    {
+      "pipeline": "PCA (50-D)",
+      "dimension": 50,
+      "k": 9,
+      "accuracy": 0.7902912621359224,
+      "macro_f1": 0.7823704184179819,
+      "ms_per_image": 0.017249054368934577
+    },
+    {
+      "pipeline": "PCA 50 + LDA (19-D)",
+      "dimension": 19,
+      "k": 5,
+      "accuracy": 0.8252427184466019,
+      "macro_f1": 0.824039910996626,
+      "ms_per_image": 0.013659658252414128
+    }
+  ],
+  "best": "PCA 50 + LDA (19-D)",
+  "evr_50": 0.7742671370506287,
+  "n_components_90": 137,
+  "hardest": [
+    {
+      "species": "Rusty_Blackbird",
+      "accuracy": 0.43333333333333335,
+      "n_test": 30
+    },
+    {
+      "species": "Black_footed_Albatross",
+      "accuracy": 0.6666666666666666,
+      "n_test": 30
+    },
+    {
+      "species": "Sooty_Albatross",
+      "accuracy": 0.7142857142857143,
+      "n_test": 28
+    }
+  ],
+  "easiest": [
+    {
+      "species": "Indigo_Bunting",
+      "accuracy": 1.0,
+      "n_test": 30
+    },
+    {
+      "species": "Spotted_Catbird",
+      "accuracy": 1.0,
+      "n_test": 15
+    },
+    {
+      "species": "Gray_Catbird",
+      "accuracy": 0.9655172413793104,
+      "n_test": 29
+    }
+  ],
+  "top_confusions": [
+    {
+      "true": "Black_footed_Albatross",
+      "predicted": "Sooty_Albatross",
+      "count": 9
+    },
+    {
+      "true": "Rusty_Blackbird",
+      "predicted": "Brewer_Blackbird",
+      "count": 8
+    },
+    {
+      "true": "Rusty_Blackbird",
+      "predicted": "Red_winged_Blackbird",
+      "count": 6
+    }
+  ],
+  "same_group_errors": 0.7333333333333333,
+  "same_group_chance": 0.12046783625730995,
+  "n_errors": 90,
+  "test_per_species": [
+    11,
+    30
+  ],
+  "pca_dim_study": [
+    {
+      "pca_dim": 10,
+      "pca_cv_acc": 0.6917,
+      "pca_lda_cv_acc": 0.6983
+    },
+    {
+      "pca_dim": 20,
+      "pca_cv_acc": 0.7667,
+      "pca_lda_cv_acc": 0.7817
+    },
+    {
+      "pca_dim": 30,
+      "pca_cv_acc": 0.775,
+      "pca_lda_cv_acc": 0.8167
+    },
+    {
+      "pca_dim": 50,
+      "pca_cv_acc": 0.7867,
+      "pca_lda_cv_acc": 0.8433
+    },
+    {
+      "pca_dim": 100,
+      "pca_cv_acc": 0.8017,
+      "pca_lda_cv_acc": 0.8633
+    },
+    {
+      "pca_dim": 200,
+      "pca_cv_acc": 0.7983,
+      "pca_lda_cv_acc": 0.865
+    }
+  ]
+}
