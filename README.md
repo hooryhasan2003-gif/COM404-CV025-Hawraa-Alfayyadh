@@ -24,15 +24,15 @@ python src/evaluate.py    # test accuracy table, t-SNE, explained variance, conf
 From a fresh clone (Python 3.10+, GPU optional; on CPU feature extraction takes a few minutes):
 
 ```bash
-git clone https://github.com/hooryhasan2003-gif/cv-025-bird-cnn-features.git
-cd cv-025-bird-cnn-features
+git clone https://github.com/hooryhasan2003-gif/COM404-CV025-Hawraa-Alfayyadh.git
+cd COM404-CV025-Hawraa-Alfayyadh
 pip install -r requirements.txt
 python data/download_data.py      # 1. download + extract CUB-200-2011 into data/
 python src/prepare_data.py        # 2. select 20 species, official split -> data/splits.csv
 python src/features.py            # 3. ResNet-50 (ImageNet) features -> features/cnn_features.npz
 python src/train.py               # 4. raw / PCA / PCA+LDA k-NN, k chosen by 5-fold CV -> models/
 python src/evaluate.py            # 5. test metrics, tables and figures -> results/
-python src/make_report.py --github https://github.com/hooryhasan2003-gif/cv-025-bird-cnn-features   # 6. report/report.pdf
+python src/make_report.py --github https://github.com/hooryhasan2003-gif/COM404-CV025-Hawraa-Alfayyadh   # 6. report/report.pdf
 ```
 Or run everything with `bash run_all.sh`. On Google Colab, open `notebooks/run_on_colab.ipynb`.
 All random seeds are fixed to 42, so the numbers can be reproduced.
